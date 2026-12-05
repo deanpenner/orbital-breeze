@@ -231,4 +231,4 @@ input[type="range"]:disabled { opacity: 0.4; }
 .seg.world a:focus-visible { outline: 2.5px solid var(--earth); outline-offset: 2px; }
 
 /* dp/ logo */
-.dp-mark{font-family:"Geist",system-ui,sans-serif;font-weight:200;font-size:20px;letter-spacing:-0.01em;line-height:1;text-decoration:none;color:var(--ink);white-space:nowrap;display:inline-block;margin-bottom:10px}.dp-mark .dp-s{color:var(--burn)}.dp-mark .dp-n{color:var(--ink2)}
+.dp-mark{font-family:"Geist",system-ui,sans-serif;font-weight:200;font-size:22px;letter-spacing:-0.01em;line-height:1;text-decoration:none;color:var(--ink);white-space:nowrap;display:inline-block;margin-bottom:10px}.dp-mark .dp-s{color:var(--burn)}.dp-mark .dp-n{color:var(--ink2)}
