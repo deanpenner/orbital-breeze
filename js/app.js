@@ -9,7 +9,7 @@
   const reducedMotion = G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const S = { mi: 0, plans: {}, sel: 0, units: 'metric', speed: 1, more: false, tank: 0, playing: !reducedMotion, simT: 0, hold: 0, drag: null, hover: null, history: [] };
-  let view, res, chk, guide = null, inGesture = false, lastNow = 0, moving = null, dockH = 0;
+  let view, res, chk, guide = null, inGesture = false, lastNow = 0, moving = null, dockH = 0, topH = 0;
 
   /* ---------- numbers ---------- */
   const num = (x, d) => (Math.round(x * 10 ** (d || 0)) / 10 ** (d || 0) || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
@@ -259,7 +259,7 @@
     if (structural) renderEditor();
     syncEditor(); syncFields(); renderBrief(); renderBudget();
     if ($('dock').offsetHeight !== dockH) layout();
-    placeCaret(); syncZoom();
+    syncZoom();
   }
 
   const anchorWords = { apo: 'apoapsis', peri: 'periapsis', an: 'the ascending node', dn: 'the descending node' };
@@ -385,13 +385,6 @@
     if ($('straight')) $('straight').hidden = !isFree(b);
   }
 
-  /* Point the detail panel at the step it belongs to. */
-  function placeCaret() {
-    const chip = $('strip').querySelector('[aria-pressed="true"]'), ed = $('editor');
-    if (!chip) return;
-    const c = chip.getBoundingClientRect(), e = ed.getBoundingClientRect();
-    ed.style.setProperty('--caret', `${X.clamp(c.left + Math.min(c.width / 2, 40) - e.left, 18, e.width - 18)}px`);
-  }
 
   function renderBrief() {
     const m = mission(), p = plan(), note = $('note'), flight = flightOf(p), stages = V().stages;
@@ -648,7 +641,7 @@
     S.sel = +btn.dataset.sel; update(true);
     const chip = $('strip').querySelector('[aria-pressed="true"]');
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    placeCaret();
+   
   });
   // A long journey scrolls sideways under the wheel.
   $('strip').addEventListener('wheel', (e) => { if ($('strip').scrollWidth > $('strip').clientWidth) { $('strip').scrollLeft += e.deltaY + e.deltaX; e.preventDefault(); } }, { passive: false });
@@ -761,14 +754,20 @@
     $('pace').textContent = `1 s = ${fmt.time(Math.max(1, rate))}`;
     view.ease(!!S.drag);
     view.draw({ res, mission: mission(), chk, guide, sel: S.sel, hover: S.hover, simT: Math.min(S.simT, total), craft, pulse, now: reducedMotion ? 0 : now, dragging: !!S.drag });
+    if (!S.drag && viewTop() !== topH) layout();   // the mission text grew or shrank
     requestAnimationFrame(frame);
   }
 
   /* ---------- start ---------- */
+  /* On a phone the picture gets the band between the mission and the dock; on a wide screen the mission sits over its corner. */
+  const narrow = () => G.innerWidth <= 760;
+  const viewTop = () => (narrow() ? Math.round($('brief').getBoundingClientRect().bottom) : 66);
+  // Where there is height to spare on a phone, the picture also stays above the row of buttons.
   function layout() {
+    topH = viewTop();
     dockH = $('dock').offsetHeight;
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
-    view.resize(44, dockH + 14);
+    view.resize(topH, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14));
     if (res) view.fit(res, mission(), true, plan().wide);
   }
   load();
@@ -782,8 +781,7 @@
   update(true);
   view.fit(res, mission(), true, plan().wide);
   $('undo').disabled = true;
-  G.addEventListener('resize', () => { layout(); placeCaret(); });
-  $('strip').addEventListener('scroll', placeCaret);
+  G.addEventListener('resize', layout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => update(true));
   requestAnimationFrame(frame);
   G.Orbit.app = { S, get res() { return res; }, get chk() { return chk; }, get view() { return view; }, update, goTo };

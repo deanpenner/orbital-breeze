@@ -7,9 +7,11 @@
   <title>Orbital Breeze: the Moon</title>
   <link rel="icon" href="icon/orbital-breeze.ico" sizes="any">
   <link rel="icon" href="icon/orbital-breeze.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="moon/moon.css">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="phone-note">
@@ -21,8 +23,36 @@
   </div>
   <canvas id="sky" aria-label="Your journey to the Moon"></canvas>
 
-  <header class="brief" id="brief">
+  <header class="bar">
     <a class="dp-mark" href="https://deanpenner.com/" aria-label="deanpenner.com home">dp<span class="dp-s">/</span><span class="dp-n">orbital-breeze</span></a>
+    <nav class="tools" aria-label="Playback and history">
+      <div class="seg world" role="group" aria-label="Which game">
+        <a href="launch.html">Launch</a>
+        <a href="index.html">Earth</a>
+        <a href="moon.html" aria-current="page">Moon</a>
+      </div>
+      <button id="play">Pause</button>
+      <button id="undo">Undo</button>
+      <button id="reset">Start over</button>
+      <details class="menu" id="menu">
+        <summary>Settings</summary>
+        <div class="menu-body">
+          <div class="menu-row"><span>Units</span>
+            <div class="seg" role="group" aria-label="Units">
+              <button id="unit-metric" aria-pressed="true">km</button>
+              <button id="unit-imperial" aria-pressed="false">mi</button>
+            </div>
+          </div>
+          <label class="menu-row" title="Double-click to reset"><span>Speed</span>
+            <input type="range" id="speed" min="-100" max="100" step="1" value="0" aria-label="Playback speed">
+          </label>
+          <p class="small" id="pace"></p>
+        </div>
+      </details>
+    </nav>
+  </header>
+
+  <section class="brief" id="brief" aria-label="Mission">
     <div class="brief-nav">
       <button class="icon" id="prev" aria-label="Previous mission">
         <svg viewBox="0 0 16 16" width="16" height="16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -37,33 +67,7 @@
     <p class="note" id="note"></p>
     <div class="flights" id="flights" hidden></div>
     <button class="primary" id="onward" hidden>Next mission</button>
-  </header>
-
-  <nav class="tools" aria-label="Playback and history">
-    <div class="seg world" role="group" aria-label="Which game">
-      <a href="launch.html">Launch</a>
-      <a href="index.html">Earth</a>
-      <a href="moon.html" aria-current="page">Moon</a>
-    </div>
-    <button id="play">Pause</button>
-    <button id="undo">Undo</button>
-    <button id="reset">Start over</button>
-    <details class="menu" id="menu">
-      <summary>Settings</summary>
-      <div class="menu-body">
-        <div class="menu-row"><span>Units</span>
-          <div class="seg" role="group" aria-label="Units">
-            <button id="unit-metric" aria-pressed="true">km</button>
-            <button id="unit-imperial" aria-pressed="false">mi</button>
-          </div>
-        </div>
-        <label class="menu-row" title="Double-click to reset"><span>Speed</span>
-          <input type="range" id="speed" min="-100" max="100" step="1" value="0" aria-label="Playback speed">
-        </label>
-        <p class="small" id="pace"></p>
-      </div>
-    </details>
-  </nav>
+  </section>
 
   <!-- The same journey at the other two scales. Click one to bring it forward. -->
   <div class="insets" id="insets" role="group" aria-label="Other views of the journey">
@@ -95,7 +99,7 @@
         <input class="num" id="n-load" aria-label="Propellant loaded">
       </div>
       <input type="range" id="fuel" min="0" step="10" aria-label="Propellant loaded">
-      <div class="field">
+      <div class="field" id="dv-field">
         <span class="field-name">Delta-v</span>
         <output id="dv-out"></output>
       </div>

@@ -12,7 +12,7 @@
 
   const S = { mi: 0, plans: {}, sel: 0, scene: 'earth', units: 'metric', speed: 1, more: false, tank: 0, playing: !reducedMotion, simT: 0, hold: 0, drag: null, hover: null, history: [] };
   let warmed = false;
-  let view, res, chk, inGesture = false, lastNow = 0, moving = null, dockH = 0, selScene = null, pace = null;
+  let view, res, chk, inGesture = false, lastNow = 0, moving = null, dockH = 0, topH = 0, selScene = null, pace = null;
   const insets = {};   // the small pictures, one per scene; the current scene's is hidden
 
   /* ---------- numbers ---------- */
@@ -302,7 +302,7 @@
     if (structural) renderEditor();
     syncEditor(); syncFields(); renderBrief(); renderBudget();
     if ($('dock').offsetHeight !== dockH) layout();
-    placeCaret(); syncZoom();
+    syncZoom();
   }
 
   const anchorWords = { apo: 'apoapsis', peri: 'periapsis' };
@@ -466,13 +466,6 @@
     if ($('straight')) $('straight').hidden = !isFree(b);
   }
 
-  /* Point the detail panel at the step it belongs to. */
-  function placeCaret() {
-    const chip = $('strip').querySelector('[aria-pressed="true"]'), ed = $('editor');
-    if (!chip) return;
-    const c = chip.getBoundingClientRect(), e = ed.getBoundingClientRect();
-    ed.style.setProperty('--caret', `${X.clamp(c.left + Math.min(c.width / 2, 40) - e.left, 18, e.width - 18)}px`);
-  }
 
   function renderBrief() {
     const m = mission(), p = plan(), note = $('note'), flight = flightOf(p), v = V(), stages = v.stages;
@@ -740,7 +733,7 @@
     select(+btn.dataset.sel); update(true);
     const chip = $('strip').querySelector('[aria-pressed="true"]');
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    placeCaret();
+   
   });
   // A long journey scrolls sideways under the wheel.
   $('strip').addEventListener('wheel', (e) => { if ($('strip').scrollWidth > $('strip').clientWidth) { $('strip').scrollLeft += e.deltaY + e.deltaX; e.preventDefault(); } }, { passive: false });
@@ -858,7 +851,7 @@
   /* Parts of the screen that labels on the large picture should keep clear of. */
   function busy() {
     const out = [];
-    for (const el of [$('title'), $('goal'), $('note'), $('flights'), $('onward'), $('insets')]) {
+    for (const el of narrow() ? [$('insets')] : [$('title'), $('goal'), $('note'), $('flights'), $('onward'), $('insets')]) {
       if (el.hidden) continue;
       const r = el.getBoundingClientRect();
       if (r.width) out.push([r.left, r.top, r.right, r.bottom]);
@@ -890,22 +883,28 @@
     view.ease(!!S.drag);
     view.draw(st, S.scene);
     for (const k of SCENES) if (k !== S.scene) { insets[k].view.ease(false); insets[k].view.draw(st, k); }
+    if (!S.drag && viewTop() !== topH) layout();   // the mission text grew or shrank
     requestAnimationFrame(frame);
   }
 
   /* ---------- start ---------- */
   /* The small pictures shrink when the bottom bar grows, so they never reach the toolbar. */
   function sizeInsets() {
-    const room = G.innerHeight - dockH - 16 - 66, h = Math.round(X.clamp((room - 10) / 2, 64, 150));
+    const room = G.innerHeight - dockH - 16 - 82, h = narrow() ? (G.innerHeight <= 720 ? 46 : 60) : Math.round(X.clamp((room - 10) / 2, 64, 150));
     $('insets').style.setProperty('--inset-h', `${h}px`);
     $('insets').style.setProperty('--inset-w', `${Math.round(h * 4 / 3)}px`);
     for (const k of SCENES) if (k !== S.scene) insets[k].view.resize(0, 0, 0);
   }
+  /* On a phone the picture gets the band between the mission and the dock; on a wide screen the mission sits over its corner. */
+  const narrow = () => G.innerWidth <= 760;
+  const viewTop = () => (narrow() ? Math.round($('brief').getBoundingClientRect().bottom) : 66);
+  // Where there is height to spare on a phone, the picture also stays above the row of buttons.
   function layout() {
+    topH = viewTop();
     dockH = $('dock').offsetHeight;
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
     sizeInsets();
-    view.resize(44, dockH + 14, 0);
+    view.resize(topH, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14), 0);
     if (res) fitAll(true);
   }
   load();
@@ -922,8 +921,7 @@
   $('unit-metric').setAttribute('aria-pressed', metric()); $('unit-imperial').setAttribute('aria-pressed', !metric());
   fresh();
   $('undo').disabled = true;
-  G.addEventListener('resize', () => { layout(); placeCaret(); });
-  $('strip').addEventListener('scroll', placeCaret);
+  G.addEventListener('resize', layout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => update(true));
   requestAnimationFrame(frame);
   G.Orbit.app = { S, get res() { return res; }, get chk() { return chk; }, get view() { return view; }, insets, update, goTo, setScene, select };

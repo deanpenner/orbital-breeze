@@ -8,7 +8,7 @@ orbits. Free flight lets you start from eight real flights and change them.
 
 ## Play
 
-Open `index.html` in a browser (`launch.html` for Launch, `moon.html` for the Moon). There is nothing to install or build.
+Open `index.html` in a browser (`launch.html` for Launch, `moon.html` for the Moon). There is nothing to install or build. It works on phones too; hold them upright.
 
 - Pull the orange bead on a burn to change its size. It settles onto the burn that makes the orbit circular.
 - Drag a numbered burn along its orbit to move it. It clicks onto apoapsis, periapsis and equator crossings.
@@ -91,4 +91,7 @@ The switch at the top right of each page moves between the two. See `moon/README
 - `js/app.js` input, panels, undo, saving
 - `test/physics.test.mjs` checks against textbook values, a working solution for every mission, and each flight against its published figures: `node test/physics.test.mjs`
 
-The Figtree font in `fonts/` is under the SIL Open Font License (`fonts/OFL.txt`).
+- `css/style.css` the look of all three pages; `launch/launch.css` and `moon/moon.css` add what only those pages need
+- `test/pages.py` plays through all three pages at desktop and phone sizes: `python3 test/pages.py` (needs Python Playwright)
+
+The pages load the Geist and Geist Mono fonts from Google Fonts; offline they fall back to system fonts.

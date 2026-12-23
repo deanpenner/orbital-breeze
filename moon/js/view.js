@@ -33,11 +33,13 @@
       }
       px[i + 1] = px[i] + STEP / Math.max(g, floor);
     }
+    const k = Math.min(1, window.innerWidth / 700);   // a shorter pull on a phone, so the bead stays on the page
     const toPx = (dv) => {
       const x = Math.min(Math.abs(dv) / STEP, STEPS - 1e-9), i = Math.floor(x);
-      return px[i] + (px[i + 1] - px[i]) * (x - i);
+      return k * (px[i] + (px[i + 1] - px[i]) * (x - i));
     };
     const toDv = (len) => {
+      len /= k;
       if (len <= 0) return 0;
       if (len >= px[STEPS]) return STEPS * STEP;
       let lo = 0, hi = STEPS;
@@ -131,12 +133,12 @@
         cam.base = cam.goal; cam.zoom = 1; cam.sx = cam.sy = cam.panX = cam.panY = 0; place();
         const g = burnGeometry(picked), pad = 40;
         for (const q of [g.p, g.tip]) {
-          cam.sxGoal += Math.max(0, pad - (q[0] + cam.sxGoal)) - Math.max(0, q[0] + cam.sxGoal - (cam.w - pad));
+          cam.sxGoal += Math.max(0, pad - (q[0] + cam.sxGoal)) - Math.max(0, q[0] + cam.sxGoal - (cam.w - (cam.w < 500 ? 84 : pad)));   // on a phone, room for the bead's value
           cam.syGoal += Math.max(0, cam.top - 20 + pad - (q[1] + cam.syGoal)) - Math.max(0, q[1] + cam.syGoal - (cam.h - cam.bottom - pad + 14));
         }
         // And keep the bead's value from landing on the mission brief: step right or down, whichever is less.
         const tip = [g.tip[0] + cam.sxGoal, g.tip[1] + cam.syGoal], box = g.d[0] < -0.4 ? [tip[0] - 150, tip[1] - 16, tip[0] + 14, tip[1] + 16] : [tip[0] - 60, tip[1] - 30, tip[0] + 60, tip[1] + 16];
-        const left = (st.avoid || []).filter((r) => r[0] < cam.w / 3);
+        const left = (st.avoid || []).filter((r) => r[0] < cam.w / 3 && r[1] < cam.h / 3);
         if (left.length) {
           const r = [0, 0, Math.max(...left.map((q) => q[2])), Math.max(...left.map((q) => q[3]))];
           if (box[0] < r[2] && box[1] < r[3]) {
@@ -203,8 +205,11 @@
     function text(str, x, y, o) {
       if (small) return;
       o = o || {};
-      ctx.font = `${o.weight || 500} ${o.size || 13}px ${FONT}`;
+      ctx.font = `${o.weight || 400} ${o.size || 13}px ${FONT}`;
       ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'middle';
+      // keep words that start on the page from running off its side
+      const wide = ctx.measureText(str).width, left = ctx.textAlign === 'center' ? x - wide / 2 : ctx.textAlign === 'right' ? x - wide : x;
+      if (x > 0 && x < cam.w) x += Math.max(0, 8 - left) - Math.max(0, left + wide - (cam.w - 8));
       ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = BG;
       ctx.strokeText(str, x, y);
       ctx.fillStyle = o.color || C.ink; ctx.fillText(str, x, y);
@@ -214,7 +219,7 @@
     function label(s, from, title, sub, color, gap, strict) {
       if (small) return false;
       const a0 = Math.atan2(from[1] - s[1], s[0] - from[0]), g = gap || 14;
-      ctx.font = `650 13px ${FONT}`;
+      ctx.font = `500 13px ${FONT}`;
       const wide = Math.max(ctx.measureText(title).width, sub ? ctx.measureText(sub).width * 0.95 : 0);
       let best = null;
       for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {   // outward first, inward (over the paths) last
@@ -228,7 +233,7 @@
       }
       if (strict && best.clash) return false;   // nowhere clear: the caller will try another spot
       avoid = avoid.concat([best.box]);          // later labels keep clear of this one
-      text(title, best.x, best.y - (sub ? 8 : 0), { align: best.align, weight: 650, color: color || C.ink });
+      text(title, best.x, best.y - (sub ? 8 : 0), { align: best.align, weight: 500, color: color || C.ink });
       if (sub) text(sub, best.x, best.y + 8, { align: best.align, size: 12, color: C.ink2 });
       return true;
     }
@@ -320,7 +325,7 @@
       if (bare === 'node') {   // a neighbour of the selected burn: its number, without the arrow
         const p = toScreen(rb.r);
         dot(p, 10, C.burn, C.halo, 2);
-        ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C['on-burn'];
+        ctx.font = `500 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C['on-burn'];
         ctx.fillText(String(rb.n), p[0], p[1] + 0.5);
         return;
       }
@@ -363,7 +368,7 @@
       // Node on the orbit
       if (sel) { circle(g.p, 16); ctx.globalAlpha = 0.22; ctx.fillStyle = C.burn; ctx.fill(); ctx.globalAlpha = 1; }
       dot(g.p, 10, C.burn, C.halo, 2);
-      ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C['on-burn'];
+      ctx.font = `500 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C['on-burn'];
       ctx.fillText(String(rb.n), g.p[0], g.p[1] + 0.5);
 
       // Value just past the bead, in line with the arrow
@@ -373,7 +378,7 @@
         if (!rb.short && rb.cmd > 1e-9 && rb.after.e < 0.001) str += '  circular';
         if (rb.short) str += '  out of propellant';
         const side = Math.abs(g.d[0]) > 0.4;
-        text(str, g.tip[0] + g.d[0] * (side ? 18 : 22), g.tip[1] + g.d[1] * 22, { align: !side ? 'center' : g.d[0] > 0 ? 'left' : 'right', size: 12.5, weight: 650, color: rb.short ? C.alert : C['burn-ink'] });
+        text(str, g.tip[0] + g.d[0] * (side ? 18 : 22), g.tip[1] + g.d[1] * 22, { align: !side ? 'center' : g.d[0] > 0 ? 'left' : 'right', size: 12.5, weight: 500, color: rb.short ? C.alert : C['burn-ink'] });
       }
 
       // A soft ring as the craft passes through the burn
