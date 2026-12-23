@@ -406,6 +406,11 @@
     } else if (res.status === 'reentry' && !(m.target && m.target.reentry)) { cls = 'bad'; html = 'This path dips into the atmosphere and does not come back out.'; }
     else if (res.status === 'escape') html = res.final.e > 1 ? 'This path is faster than Earth’s escape speed. It leaves and does not come back.' : 'This path climbs beyond Earth’s sphere of influence, where the Sun’s pull takes over. It is not followed further.';
     else if (m.status) html = `${m.hint}<span>${m.status(res)}</span>`;
+    if (m.target && html === m.hint) {   // the hint waits behind a word until it is wanted
+      const open = note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : '';
+      html = `<details class="hint"${open}><summary>Hint</summary>${html}</details>`;
+    }
+    note.dataset.for = m.id;
     note.className = 'note ' + cls; note.innerHTML = html;
     $('onward').hidden = !(chk && chk.ok && S.mi < J.MISSIONS.length - 1);
     $('prev').disabled = S.mi === 0; $('next').disabled = S.mi === J.MISSIONS.length - 1;
@@ -761,13 +766,13 @@
   /* ---------- start ---------- */
   /* On a phone the picture gets the band between the mission and the dock; on a wide screen the mission sits over its corner. */
   const narrow = () => G.innerWidth <= 760;
-  const viewTop = () => (narrow() ? Math.round($('brief').getBoundingClientRect().bottom) : 66);
+  const viewTop = () => Math.round($('brief').getBoundingClientRect().bottom);
   // Where there is height to spare on a phone, the picture also stays above the row of buttons.
   function layout() {
     topH = viewTop();
     dockH = $('dock').offsetHeight;
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
-    view.resize(topH, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14));
+    view.resize(topH + 22, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14));
     if (res) view.fit(res, mission(), true, plan().wide);
   }
   load();
