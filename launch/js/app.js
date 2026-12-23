@@ -105,7 +105,9 @@
     if (c.ok && !S.done[m.id]) { S.done[m.id] = true; save(); }
     const note = $('note');
     note.className = 'note' + (c.ok ? ' good' : '');
-    note.innerHTML = c.ok ? `<strong>Done.</strong> ${m.insight}` : `${m.hint}${c.text ? `<span>${c.text}</span>` : ''}`;
+    const open = note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : '';
+    note.innerHTML = c.ok ? `<strong>Done.</strong><details class="hint"${open}><summary>Why</summary>${m.insight}</details>` : `<details class="hint"${open}><summary>Hint</summary>${m.hint}</details>${c.text ? `<span>${c.text}</span>` : ''}`;
+    note.dataset.for = m.id;
     $('onward').hidden = !(c.ok && S.mi < MISSIONS.length - 1);
     $('prev').disabled = S.mi === 0; $('next').disabled = S.mi === MISSIONS.length - 1;
   }
@@ -153,7 +155,7 @@
     if (document.activeElement !== $('n-alt')) $('n-alt').value = fmt.dist(p.alt);
     // result
     const retro = now.inc > 90.05;
-    $('inc').textContent = `${num(now.inc, 1)}°${retro ? ' retrograde' : ''}`;
+    $('inc').textContent = `${num(now.inc, 1)}°`;
     const pay = $('payload'), verdict = $('verdict');
     if (f.ok) {
       pay.textContent = fmt.mass(f.payload); pay.className = '';
@@ -202,7 +204,7 @@
     const craft = frame.drag ? null : craftNow();
     view.drawMap({ sites: SITES, site: now.site, hover: S.hover, track: now.track, flight: now.flight, inc: now.inc, craft, locked: locked('site'), fmt });
     view.drawProfile({ flight: now.flight, alt: plan().alt, t: craft ? craft.t : null, fmt });
-    if (!frame.drag && window.innerWidth <= 760 && $('brief').getBoundingClientRect().bottom !== laidOut) { layout(); drawStatic(); }   // the mission text grew or shrank
+    if (!frame.drag && `${$('brief').getBoundingClientRect().bottom} ${$('dock').offsetHeight}` !== laidOut) { layout(); drawStatic(); }   // the mission text or the controls grew or shrank
     requestAnimationFrame(frame);
   }
 
@@ -250,13 +252,12 @@
   $('unit-imperial').addEventListener('click', () => setUnits('imperial'));
   document.addEventListener('click', (e) => { const m = $('menu'); if (m.open && !m.contains(e.target)) m.open = false; });
 
-  let laidOut = 0;
+  let laidOut = '';
   function layout() {
     const dockH = $('dock').offsetHeight, brief = $('brief').getBoundingClientRect();
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
-    if (window.innerWidth <= 760) view.resize(16, brief.bottom + 4, dockH, true);   // a phone: the map has the band between the mission and the dock
-    else view.resize(brief.right + 18, 76, dockH);
-    laidOut = brief.bottom;
+    view.resize(window.innerWidth <= 760 ? 16 : 28, brief.bottom + 6, dockH);   // the map has the band between the mission and the dock
+    laidOut = `${brief.bottom} ${dockH}`;
   }
   window.addEventListener('resize', () => { layout(); drawStatic(); });
 

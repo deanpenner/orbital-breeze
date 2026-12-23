@@ -30,11 +30,11 @@
     /* ---------- the map ---------- */
     const px = (lon, lat) => [map.x + (lon + 180) / 360 * map.w, map.y + (LAT - lat) / (2 * LAT) * map.h];
 
-    /* Fit the map into the space right of the mission text, above the dock. */
-    function resize(left, top, bottom, full) {
+    /* Fit the map into the space between the mission text and the dock. */
+    function resize(left, top, bottom) {
       dpr = Math.min(2, G.devicePixelRatio || 1); W = G.innerWidth; H = G.innerHeight;
       sky.width = Math.round(W * dpr); sky.height = Math.round(H * dpr);
-      const x0 = full ? left : Math.min(left, W * 0.34), availW = W - x0 - (full ? left : 28), availH = H - top - bottom - 14, aspect = 360 / (2 * LAT);
+      const x0 = left, availW = W - left * 2, availH = H - top - bottom - 14, aspect = 360 / (2 * LAT);
       map.w = Math.max(200, Math.min(availW, availH * aspect)); map.h = map.w / aspect;
       map.x = x0 + (availW - map.w) / 2; map.y = top + Math.max(0, (availH - map.h) / 2);
       // The land never changes, so it is drawn once and kept.
@@ -118,7 +118,6 @@
           text(ctx, word, x, y + 0.5, { size: 11.5, weight: 500, align: 'center', color: C['target-ink'] });
         };
         tags = () => { tag(top, `${top.toFixed(1)}° N`); tag(-top, `${top.toFixed(1)}° S`); };
-        if (map.w > 520) text(ctx, 'Dashed lines: as far north and south as this orbit reaches', map.x + 12, map.y + map.h - 12, { size: 11.5, color: C['target-ink'], halo: C.panel });
       }
 
       // the path over the ground: the first orbit thin, the climb thick
@@ -150,7 +149,8 @@
       const s = st.site, p = px(s.lon, s.lat);
       ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, TAU); ctx.fillStyle = C.burn; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = C.panel; ctx.stroke();
       ctx.beginPath(); ctx.arc(p[0], p[1], 8.4, 0, TAU); ctx.lineWidth = 1.4; ctx.strokeStyle = C['burn-ink']; ctx.stroke();
-      text(ctx, s.name, p[0] + (s.side === 'right' ? 13 : -13), p[1] + 1, { size: 13, weight: 600, align: s.side === 'right' ? 'left' : 'right', halo: C.panel });
+      const right = s.side === 'right' || p[0] < map.x + 90;   // a small map has no room to the left of its edge
+      text(ctx, s.name, p[0] + (right ? 13 : -13), p[1] + 1, { size: 13, weight: 600, align: right ? 'left' : 'right', halo: C.panel });
 
       // the craft
       if (st.craft) {

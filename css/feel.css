@@ -1,4 +1,5 @@
-/* Trial: the movie dashboard's type, spacing and amount of text on the game. Colours are unchanged. */
+/* The movie dashboard's type and spacing on all three pages: a centred title over one large picture, light Jost
+   for titles and numbers, Inter for the rest, thin lines and room in place of boxes. Loaded after the page's own styles. */
 :root { --font: Inter, system-ui, "Segoe UI", sans-serif; --mono: Inter, system-ui, sans-serif; --title: Jost, Inter, sans-serif; --pad: max(28px, calc((100vw - 1200px) / 2)); --bar: 72px; --track: #e4e5e7; }
 .dp-mark { font-family: "Geist", system-ui, sans-serif; }
 .bar::after { display: none; }
@@ -39,11 +40,11 @@ button.primary { border-radius: 999px; padding: 0 22px; min-height: 44px; font-s
 .thrust { padding-top: 4px; }
 button.nudge { border: 0; font-size: 22px; font-weight: 300; color: var(--ink2); }
 .num, .num.main { border: 0; border-bottom: 1px solid var(--edge); padding: 0; background: none; font: 300 24px/1 var(--title); height: 36px; }
-.num.main { font-size: 30px; height: 44px; width: 156px; text-align: left; }
+.num.main { font-size: 30px; height: 44px; width: 148px; text-align: left; }
 .num:focus { outline: 0; border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
 .num.tiny { font: 400 14px var(--font); height: 24px; }
-.stats { gap: 24px; } .stats div { flex-direction: column-reverse; } .stats span { font-size: 13px; }
-.stats b { font: 300 20px/1.35 var(--title); letter-spacing: 0; }
+.stats { gap: 24px; min-width: 0; } .stats div { flex-direction: column-reverse; } .stats span { font-size: 13px; }
+.stats b { font: 300 19px/1.35 var(--title); letter-spacing: 0; }
 .field-name { font-size: 14px; color: var(--ink2); } .field { align-items: baseline; }
 .field output { font: 300 22px/1.4 var(--title); }
 .budget .num { width: 130px; }
@@ -53,6 +54,30 @@ input[type="range"].warm::-webkit-slider-thumb, input[type="range"]::-webkit-sli
 select { border-radius: 0; border-width: 0 0 1px; padding: 0; }
 .rowB { border-top: 1px solid var(--line); padding-top: 14px; } .hold .num { font-size: 20px; height: 32px; }
 
+/* Launch: four plain columns, the payload large */
+.dock.pad { column-gap: 40px; height: 252px; grid-template-columns: 170px 350px minmax(240px, 280px) minmax(260px, 1fr); }
+.pane, .pane:first-child, .pane:last-child { padding: 6px 0 0; }
+.pane + .pane { border-left: 0; }
+.pane h2 { font: 300 22px/1.1 var(--title); } .pane h2 .small { font: 400 13px var(--font); }
+#profile { width: 100%; }
+.heading-side .num { width: 96px; }
+.result-top { gap: 32px; }
+.result-top div, .result-top .key-number, .result-top .key-number:has(.bad) { background: none; color: var(--ink); padding: 0; flex-direction: column-reverse; flex: none; }
+.result-top .key-number .small { color: var(--ink2); }
+.result-top b { font: 300 40px/1.05 var(--title); } .result-top b.bad { font-size: 28px; }
+.where summary { cursor: pointer; font-size: 14px; list-style: none; display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 8px 0; }
+.where summary::-webkit-details-marker { display: none; } .where summary::after { content: "+"; font: 300 20px/1 var(--title); } .where[open] summary::after { content: "\2212"; }
+.dock.pad:has(.where[open]) { height: 336px; }
+.budget-table td:nth-child(2) { font-family: var(--font); }
+.bar-fill { height: 8px; border-radius: 4px; }
+.incbar .rail { border-radius: 4px; }
+/* Moon: the two small views stand on the page without frames */
+.inset, .inset span { border: 0; background: none; } .insets { mix-blend-mode: multiply; }
+
+@media (max-width: 1090px) {
+  .dock.pad { grid-template-columns: 1fr 1fr; height: 40vh !important; }
+  .pane { border: 0; } .pane.heading, .pane.climb { padding-left: 0; border-left: 0; }
+}
 @media (max-width: 760px) {
   :root { --pad: 16px; --bar: 92px; }
   .brief { column-gap: 4px; padding-bottom: 4px; }
@@ -65,3 +90,7 @@ select { border-radius: 0; border-width: 0 0 1px; padding: 0; }
   .budget .num { width: 108px; font-size: 22px; } .field output { font-size: 18px; }
 }
 @media (max-width: 380px) { .tools > button, .menu summary, .seg.world a { font-size: 13px; } .seg.world { gap: 12px; } .bar { column-gap: 10px; } }
+@media (max-width: 760px) {
+  .dock.pad { height: auto !important; padding: 0 var(--pad) 8px; gap: 18px; }
+  .pane, .pane:first-child, .pane:last-child, .pane.heading { padding: 4px 0; }
+}

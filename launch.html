@@ -9,9 +9,10 @@
   <link rel="icon" href="icon/orbital-breeze.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200&family=Jost:wght@300;400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="launch/launch.css">
+  <link rel="stylesheet" href="css/feel.css">
 </head>
 <body class="launch">
   <div class="phone-note">
@@ -101,9 +102,11 @@
       </div>
       <div class="incbar" id="incbar" aria-hidden="true"></div>
       <p class="small" id="verdict"></p>
-      <table class="budget-table" aria-label="Delta-v the rocket must supply">
-        <tbody id="budget"></tbody>
-      </table>
+      <details class="where"><summary>Where the speed goes</summary>
+        <table class="budget-table" aria-label="Delta-v the rocket must supply">
+          <tbody id="budget"></tbody>
+        </table>
+      </details>
     </section>
   </footer>
 

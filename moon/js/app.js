@@ -456,7 +456,7 @@
     const moon = rb.body === 'moon';
     $('amt').min = isFree(b) ? 0 : -1000; $('ends').style.visibility = isFree(b) ? 'hidden' : '';
     if (active !== $('amt') || !inGesture) $('amt').value = slide(rb, mode).from(sizeOf(b, rb, mode));
-    set('s-where', `${at ? anchorWords[at].replace(/^./, (c) => c.toUpperCase()) + ', ' : ''}${fmt.dist(rb.alt)} ${moon ? 'above the Moon' : 'altitude'}`);
+    set('s-where', `${fmt.dist(rb.alt)}${moon ? ' above the Moon' : ''}`);
     set('s-speed', `${num(U().dist * rb.speed0, 2)} → ${fmt.speed(rb.speed1)}`);
     const circular = rb.cmd > 1e-9 && rb.after.e < 0.001 && !rb.short;
     $('burn-note').className = 'group-foot' + (rb.short ? ' bad' : '');
@@ -479,7 +479,7 @@
     else if (chk && chk.ok) {
       cls = 'good';
       const versus = m.ref ? ` The textbook figure is ${fmt.dv(m.ref())}.` : '';
-      html = `<strong>${m.done || 'In the target.'}</strong> You used ${fmt.dv(res.dvUsed)}.${versus}<span>${m.insight}</span>`;
+      html = `<strong>${m.done || 'In the target.'}</strong> You used ${fmt.dv(res.dvUsed)}.${versus}<details class="hint"${note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : ''}><summary>Why</summary>${m.insight}</details>`;
     } else if (short) {
       cls = 'bad';
       html = short.spent && short.stage < stages.length - 1
@@ -491,6 +491,11 @@
     else if (res.status === 'impact') { cls = 'bad'; html = 'This path hits the Moon.'; }
     else if (res.status === 'reentry' && m.target) { cls = 'bad'; html = 'This path falls back into Earth’s atmosphere.'; }
     else if (fate && m.target) html = `${m.hint}<span>${fate}</span>`;
+    if (m.target && html.startsWith(m.hint)) {   // the hint waits behind a word until it is wanted; any reading stays in sight
+      const open = note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : '';
+      html = `<details class="hint"${open}><summary>Hint</summary>${m.hint}</details>${html.slice(m.hint.length)}`;
+    }
+    note.dataset.for = m.id;
     note.className = 'note ' + cls; note.innerHTML = html;
     $('onward').hidden = !(chk && chk.ok && S.mi < J.MISSIONS.length - 1);
     $('prev').disabled = S.mi === 0; $('next').disabled = S.mi === J.MISSIONS.length - 1;
@@ -851,7 +856,7 @@
   /* Parts of the screen that labels on the large picture should keep clear of. */
   function busy() {
     const out = [];
-    for (const el of narrow() ? [$('insets')] : [$('title'), $('goal'), $('note'), $('flights'), $('onward'), $('insets')]) {
+    for (const el of [$('insets')]) {
       if (el.hidden) continue;
       const r = el.getBoundingClientRect();
       if (r.width) out.push([r.left, r.top, r.right, r.bottom]);
@@ -897,14 +902,14 @@
   }
   /* On a phone the picture gets the band between the mission and the dock; on a wide screen the mission sits over its corner. */
   const narrow = () => G.innerWidth <= 760;
-  const viewTop = () => (narrow() ? Math.round($('brief').getBoundingClientRect().bottom) : 66);
+  const viewTop = () => Math.round($('brief').getBoundingClientRect().bottom);
   // Where there is height to spare on a phone, the picture also stays above the row of buttons.
   function layout() {
     topH = viewTop();
     dockH = $('dock').offsetHeight;
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
     sizeInsets();
-    view.resize(topH, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14), 0);
+    view.resize(topH + 22, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14), 0);
     if (res) fitAll(true);
   }
   load();
