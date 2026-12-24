@@ -94,3 +94,8 @@ select { border-radius: 0; border-width: 0 0 1px; padding: 0; }
   .dock.pad { height: auto !important; padding: 0 var(--pad) 8px; gap: 18px; }
   .pane, .pane:first-child, .pane:last-child, .pane.heading { padding: 4px 0; }
 }
+
+/* The phone screen in this page's type */
+.phone-note h2 { font: 300 36px/1.1 var(--title); letter-spacing: 0; }
+.phone-note p { font-size: 17px; }
+.phone-back { font-weight: 500; }
