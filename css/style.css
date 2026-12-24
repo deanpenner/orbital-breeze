@@ -232,3 +232,16 @@ input[type="range"]:disabled { opacity: 0.4; }
 
 /* dp/ logo */
 .dp-mark{font-family:"Geist",system-ui,sans-serif;font-weight:200;font-size:22px;letter-spacing:-0.01em;line-height:1;text-decoration:none;color:var(--ink);white-space:nowrap;display:inline-block;margin-bottom:10px}.dp-mark .dp-s{color:var(--burn)}.dp-mark .dp-n{color:var(--ink2)}
+
+/* Phones, upright or sideways: the game needs more room, so show a note instead.
+   Touch screens only, so a small window on a computer still gets the game. */
+.phone-note { display: none; }
+@media (pointer: coarse) and (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  body > :not(.phone-note) { visibility: hidden !important; }
+  body > :not(.phone-note) * { visibility: hidden !important; }
+  .phone-note { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 24px 28px; background: var(--paper); }
+  .phone-note .dp-mark { position: absolute; top: 24px; left: 28px; }
+  .phone-note h2 { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  .phone-note p { font-size: 18px; color: var(--ink2); }
+  .phone-back { margin-top: 10px; padding: 10px 0; font-size: 16px; font-weight: 600; color: var(--target-ink); }
+}
