@@ -101,3 +101,11 @@ select { border-radius: 0; border-width: 0 0 1px; padding: 0; }
 .phone-note p { font-size: 17px; }
 .phone-back { font-weight: 500; }
 .phone-note .phone-go { padding: 0 24px; min-height: 46px; font-size: 15px; }
+
+/* The dp/ mark sits where it does on deanpenner.com, on every project, so it never moves. The empty box keeps its place in the header row. */
+.bar { padding-top: 2px; }
+.bar > .dp-mark { position: absolute; top: 26px; left: clamp(20px, 5vw, 72px); margin: 0; }
+.bar::before { content: ""; width: 205px; flex: none; margin-right: auto; }
+.phone-note .dp-mark { top: 26px; left: clamp(20px, 5vw, 72px); }
+html:not(.phone-ok) .phone-note { padding-left: clamp(20px, 5vw, 72px); padding-right: clamp(20px, 5vw, 72px); }
+@media (max-width: 760px) { :root { --bar: 104px; } .bar { padding-top: 12px; } .bar::before { flex: 1 1 50%; width: auto; } }
