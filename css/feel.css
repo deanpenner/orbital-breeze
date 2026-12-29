@@ -74,6 +74,7 @@ select { border-radius: 0; border-width: 0 0 1px; padding: 0; }
 /* Moon: the two small views stand on the page without frames */
 .inset, .inset span { border: 0; background: none; } .insets { mix-blend-mode: multiply; }
 
+@media (max-width: 1280px) { .dock.pad { column-gap: 28px; grid-template-columns: 150px 300px 230px minmax(230px, 1fr); } .heading-side .num { width: 80px; } }
 @media (max-width: 1090px) {
   .dock.pad { grid-template-columns: 1fr 1fr; height: 40vh !important; }
   .pane { border: 0; } .pane.heading, .pane.climb { padding-left: 0; border-left: 0; }
@@ -99,3 +100,4 @@ select { border-radius: 0; border-width: 0 0 1px; padding: 0; }
 .phone-note h2 { font: 300 36px/1.1 var(--title); letter-spacing: 0; }
 .phone-note p { font-size: 17px; }
 .phone-back { font-weight: 500; }
+.phone-note .phone-go { padding: 0 24px; min-height: 46px; font-size: 15px; }
