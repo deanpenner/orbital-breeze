@@ -25,13 +25,11 @@
       if (inv > 0 && 2 / inv - r < RE + FAR && along > 1e-6) g = Math.min(g, FINE * X.MU * inv / (2 * along));
       px[i + 1] = px[i] + STEP / Math.max(g, G_FLOOR);
     }
-    const k = Math.min(1, window.innerWidth / 700);   // a shorter pull on a phone, so the bead stays on the page
     const toPx = (dv) => {
       const x = Math.min(Math.abs(dv) / STEP, STEPS - 1e-9), i = Math.floor(x);
-      return k * (px[i] + (px[i + 1] - px[i]) * (x - i));
+      return px[i] + (px[i + 1] - px[i]) * (x - i);
     };
     const toDv = (len) => {
-      len /= k;
       if (len <= 0) return 0;
       if (len >= px[STEPS]) return STEPS * STEP;
       let lo = 0, hi = STEPS;
@@ -173,11 +171,8 @@
 
     function text(str, x, y, o) {
       o = o || {};
-      ctx.font = `${o.weight || 400} ${o.size || 13}px ${FONT}`;
+      ctx.font = `${o.weight || 500} ${o.size || 13}px ${FONT}`;
       ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'middle';
-      // keep words that start on the page from running off its side
-      const wide = ctx.measureText(str).width, left = ctx.textAlign === 'center' ? x - wide / 2 : ctx.textAlign === 'right' ? x - wide : x;
-      if (x > 0 && x < cam.w) x += Math.max(0, 8 - left) - Math.max(0, left + wide - (cam.w - 8));
       ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = C.paper;
       ctx.strokeText(str, x, y);
       ctx.fillStyle = o.color || C.ink; ctx.fillText(str, x, y);
@@ -192,7 +187,7 @@
       const x = s[0] + c * 14, y = s[1] - sn * 14 - (Math.abs(c) <= 0.35 ? sn * 14 : 0);
       ctx.beginPath(); ctx.arc(s[0], s[1], 4, 0, TAU);
       ctx.fillStyle = C.paper; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = color || C.ink; ctx.stroke();
-      text(title, x, y - 8, { align, weight: 500, color: color || C.ink });
+      text(title, x, y - 8, { align, weight: 650, color: color || C.ink });
       text(sub, x, y + 8, { align, size: 12, color: C.ink2 });
     }
 
@@ -210,7 +205,7 @@
         ringHalf(RE + m.alt, far); ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.2; ctx.stroke();
         ctx.setLineDash([]);
         if (!far) {
-          const s = toScreen(eq(RE + m.alt, (cam.tilt > 1e-3 || cam.w < 500 ? 3.75 : 2.72) - cam.yaw));
+          const s = toScreen(eq(RE + m.alt, (cam.tilt > 1e-3 ? 3.75 : 2.72) - cam.yaw));
           text(`${m.name}  ${fmt.dist(m.alt)}`, s[0], s[1], { align: 'center', size: 12, color: C.ink3 });
         }
       }
@@ -329,7 +324,7 @@
       if (sel) { ctx.beginPath(); ctx.arc(g.p[0], g.p[1], 16, 0, TAU); ctx.globalAlpha = 0.22; ctx.fillStyle = C.burn; ctx.fill(); ctx.globalAlpha = dim; }
       ctx.beginPath(); ctx.arc(g.p[0], g.p[1], 10, 0, TAU);
       ctx.fillStyle = C.burn; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = C.halo; ctx.stroke();
-      ctx.font = `500 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C['on-burn'];
+      ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C['on-burn'];
       ctx.fillText(String(rb.n), g.p[0], g.p[1] + 0.5);
       ctx.globalAlpha = 1;
 
@@ -340,7 +335,7 @@
         if (!rb.short && rb.cmd > 1e-9 && rb.after.e < 0.001) label += '  circular';
         if (rb.short) label += '  out of propellant';
         const side = Math.abs(g.d[0]) > 0.4;
-        text(label, g.tip[0] + g.d[0] * (side ? 18 : 22), g.tip[1] + g.d[1] * 22, { align: !side ? 'center' : g.d[0] > 0 ? 'left' : 'right', size: 12.5, weight: 500, color: rb.short ? C.alert : C['burn-ink'] });
+        text(label, g.tip[0] + g.d[0] * (side ? 18 : 22), g.tip[1] + g.d[1] * 22, { align: !side ? 'center' : g.d[0] > 0 ? 'left' : 'right', size: 12.5, weight: 650, color: rb.short ? C.alert : C['burn-ink'] });
       }
 
       // A soft ring as the craft passes through the burn
@@ -374,7 +369,7 @@
             const side = out[0] / ol > 0.35 ? 'left' : out[0] / ol < -0.35 ? 'right' : 'center';
             const far = chk.missOk ? 36 : 0;   // step clear of the apsis label when the two meet
             const x = g[0] + out[0] / ol * (16 + far), y = g[1] + out[1] / ol * ((side === 'center' ? 30 : 16) + far);
-            text(chk.missOk ? 'Together' : `Other craft at burn ${k.burn}`, x, y - 8, { align: side, weight: 500, size: 12.5, color: C['target-ink'] });
+            text(chk.missOk ? 'Together' : `Other craft at burn ${k.burn}`, x, y - 8, { align: side, weight: 650, size: 12.5, color: C['target-ink'] });
             text(chk.missOk ? 'close enough to dock' : awayText(chk.miss, 'ahead of you', 'behind you'), x, y + 8, { align: side, size: 12, color: C.ink2 });
           }
         }
@@ -390,7 +385,7 @@
           apsisLabel(e.r, `Entry  ${fmt.speed(e.speed)}, ${e.angle.toFixed(1)}° down`, `${steep ? 'too steep, ' : shallow ? 'too shallow, ' : ''}${where}`, chk.ok ? C['target-ink'] : chk.angleOk ? C.ink : C.alert);
         } else if (l) {
           const out = dirScreen(eq(1, a));
-          text('Landing zone', l[0] + out[0] * 14, l[1] + out[1] * 14, { align: out[0] > 0.3 ? 'left' : out[0] < -0.3 ? 'right' : 'center', size: 12.5, weight: 500, color: C['target-ink'] });
+          text('Landing zone', l[0] + out[0] * 14, l[1] + out[1] * 14, { align: out[0] > 0.3 ? 'left' : out[0] < -0.3 ? 'right' : 'center', size: 12.5, weight: 650, color: C['target-ink'] });
         }
       }
     }
@@ -456,7 +451,7 @@
           ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.8; ctx.stroke(); ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
           const vinf = fo.e > 1 ? Math.sqrt(-X.MU / fo.a) : null, side = d[0] > 0.3 ? 'right' : d[0] < -0.3 ? 'left' : 'center';
           const at = [c[0] - d[0] * 18 + n[0] * (side === 'center' ? 0 : 22) * (n[1] < 0 ? 1 : -1), c[1] - d[1] * 18 + n[1] * (side === 'center' ? 0 : 22) * (n[1] < 0 ? 1 : -1)];
-          text('Escapes Earth', at[0], at[1] - 8, { align: side, weight: 500 });
+          text('Escapes Earth', at[0], at[1] - 8, { align: side, weight: 650 });
           text(vinf ? `v∞ ${fmt.speed(vinf)}` : 'beyond its sphere of influence', at[0], at[1] + 8, { align: side, size: 12, color: C.ink2 });
         }
         ctx.globalAlpha = 1;

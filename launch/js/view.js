@@ -18,7 +18,7 @@
     const map = { x: 0, y: 0, w: 10, h: 10 };
     let landLayer = null;
 
-    const font = (c, size, weight) => { c.font = `${weight || 400} ${size}px ${FONT}`; };
+    const font = (c, size, weight) => { c.font = `${weight || 500} ${size}px ${FONT}`; };
     function text(c, str, x, y, o) {
       o = o || {};
       font(c, o.size || 12, o.weight);
@@ -30,11 +30,11 @@
     /* ---------- the map ---------- */
     const px = (lon, lat) => [map.x + (lon + 180) / 360 * map.w, map.y + (LAT - lat) / (2 * LAT) * map.h];
 
-    /* Fit the map into the space between the mission text and the dock. */
+    /* Fit the map into the space right of the mission text, above the dock. */
     function resize(left, top, bottom) {
       dpr = Math.min(2, G.devicePixelRatio || 1); W = G.innerWidth; H = G.innerHeight;
       sky.width = Math.round(W * dpr); sky.height = Math.round(H * dpr);
-      const x0 = left, availW = W - left * 2, availH = H - top - bottom - 14, aspect = 360 / (2 * LAT);
+      const x0 = Math.min(left, W * 0.34), availW = W - x0 - 22, availH = H - top - bottom - 14, aspect = 360 / (2 * LAT);
       map.w = Math.max(200, Math.min(availW, availH * aspect)); map.h = map.w / aspect;
       map.x = x0 + (availW - map.w) / 2; map.y = top + Math.max(0, (availH - map.h) / 2);
       // The land never changes, so it is drawn once and kept.
@@ -82,8 +82,8 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       // the sheet
-      roundRect(ctx, map.x, map.y, map.w, map.h, 0); ctx.fillStyle = C.panel; ctx.fill();
-      ctx.save(); roundRect(ctx, map.x, map.y, map.w, map.h, 0); ctx.clip();
+      roundRect(ctx, map.x, map.y, map.w, map.h, 14); ctx.fillStyle = C.panel; ctx.fill();
+      ctx.save(); roundRect(ctx, map.x, map.y, map.w, map.h, 14); ctx.clip();
       ctx.drawImage(landLayer, map.x, map.y, map.w, map.h);
       // lines of latitude and longitude, very faint
       ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.globalAlpha = 0.7;
@@ -92,12 +92,11 @@
       ctx.globalAlpha = 1;
       const eq = px(-180, 0); ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(map.x, eq[1]); ctx.lineTo(map.x + map.w, eq[1]); ctx.stroke();
       text(ctx, 'Equator', map.x + 10, eq[1] - 9, { size: 11.5, color: C.ink2, halo: C.panel });
-      if (map.w > 520) text(ctx, 'The Earth turns this way', map.x + map.w - 34, eq[1] - 9, { size: 11.5, color: C.ink2, align: 'right', halo: C.panel });
+      text(ctx, 'The Earth turns this way', map.x + map.w - 34, eq[1] - 9, { size: 11.5, color: C.ink2, align: 'right', halo: C.panel });
       ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(map.x + map.w - 28, eq[1] - 9); ctx.lineTo(map.x + map.w - 12, eq[1] - 9); ctx.stroke();
       chevron(ctx, [map.x + map.w - 11, eq[1] - 9], [1, 0], 4, C.ink2);
 
       // how far north and south the orbit reaches: its inclination, seen on the map
-      let tags = () => {};   // drawn last, over the paths
       if (st.flight.ok) {
         const top = st.inc <= 90 ? st.inc : 180 - st.inc;
         ctx.setLineDash([5, 5]); ctx.strokeStyle = C['target']; ctx.lineWidth = 1.3;
@@ -113,11 +112,12 @@
           const here = px(st.site.lon, st.site.lat); let x = px(peak.lon, 0)[0]; const y = px(0, lat)[1];
           if (Math.abs(y - here[1]) < 16 && Math.abs(x - here[0]) < 150) x = here[0] + (st.site.side === 'right' ? -110 : 110);
           x = clamp(x, map.x + 48, map.x + map.w - 48);
-          font(ctx, 11.5, 500); const w = ctx.measureText(word).width + 14;
-          roundRect(ctx, x - w / 2, y - 9, w, 18, 0); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.target; ctx.lineWidth = 1.2; ctx.stroke();
-          text(ctx, word, x, y + 0.5, { size: 11.5, weight: 500, align: 'center', color: C['target-ink'] });
+          font(ctx, 11.5, 650); const w = ctx.measureText(word).width + 14;
+          roundRect(ctx, x - w / 2, y - 9, w, 18, 9); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.target; ctx.lineWidth = 1.2; ctx.stroke();
+          text(ctx, word, x, y + 0.5, { size: 11.5, weight: 650, align: 'center', color: C['target-ink'] });
         };
-        tags = () => { tag(top, `${top.toFixed(1)}° N`); tag(-top, `${top.toFixed(1)}° S`); };
+        tag(top, `${top.toFixed(1)}° N`); tag(-top, `${top.toFixed(1)}° S`);
+        text(ctx, 'Dashed lines: as far north and south as this orbit reaches', map.x + 12, map.y + map.h - 12, { size: 11.5, color: C['target-ink'], halo: C.panel });
       }
 
       // the path over the ground: the first orbit thin, the climb thick
@@ -132,9 +132,8 @@
         }
       }
       trackPath(climb); ctx.strokeStyle = st.flight.ok ? C.ink : C.alert; ctx.lineWidth = 3.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
-      tags();
       ctx.restore();
-      roundRect(ctx, map.x, map.y, map.w, map.h, 0); ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.stroke();
+      roundRect(ctx, map.x, map.y, map.w, map.h, 14); ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.stroke();
 
       // launch sites
       for (const s of st.sites) {
@@ -142,15 +141,13 @@
         if (on) continue;
         ctx.beginPath(); ctx.arc(p[0], p[1], hot ? 5.5 : 4, 0, TAU); ctx.fillStyle = C.panel; ctx.fill();
         ctx.lineWidth = hot ? 2.4 : 1.8; ctx.strokeStyle = st.locked ? C.ink3 : hot ? C.ink : C.ink2; ctx.stroke();
-        if (map.w < 520 && !hot) continue;   // too small for every name: the chosen site's is enough
         const right = s.side === 'right';
-        text(ctx, s.name, p[0] + (right ? 8 : -8), p[1] + 1, { size: 11.5, align: right ? 'left' : 'right', color: st.locked ? C.ink3 : hot ? C.ink : C.ink2, weight: hot ? 500 : 400, halo: C.panel });
+        text(ctx, s.name, p[0] + (right ? 8 : -8), p[1] + 1, { size: 11.5, align: right ? 'left' : 'right', color: st.locked ? C.ink3 : hot ? C.ink : C.ink2, weight: hot ? 650 : 500, halo: C.panel });
       }
       const s = st.site, p = px(s.lon, s.lat);
       ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, TAU); ctx.fillStyle = C.burn; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = C.panel; ctx.stroke();
       ctx.beginPath(); ctx.arc(p[0], p[1], 8.4, 0, TAU); ctx.lineWidth = 1.4; ctx.strokeStyle = C['burn-ink']; ctx.stroke();
-      const right = s.side === 'right' || p[0] < map.x + 90;   // a small map has no room to the left of its edge
-      text(ctx, s.name, p[0] + (right ? 13 : -13), p[1] + 1, { size: 13, weight: 600, align: right ? 'left' : 'right', halo: C.panel });
+      text(ctx, s.name, p[0] + (s.side === 'right' ? 13 : -13), p[1] + 1, { size: 13, weight: 700, align: s.side === 'right' ? 'left' : 'right', halo: C.panel });
 
       // the craft
       if (st.craft) {
@@ -185,7 +182,7 @@
       // the face
       c.beginPath(); c.arc(o, o, r, 0, TAU); c.fillStyle = C.paper; c.fill(); c.lineWidth = 1.5; c.strokeStyle = C.line; c.stroke();
       for (let az = 0; az < 360; az += 30) { const a = at(az, r - (az % 90 ? 5 : 0)), b = at(az, r); if (az % 90) { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = C.ink3; c.lineWidth = 1.2; c.stroke(); } }
-      for (const [az, l] of [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W']]) { const p = at(az, r - 11); text(c, l, p[0], p[1] + 0.5, { size: 12, weight: 600, align: 'center', color: C.ink2 }); }
+      for (const [az, l] of [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W']]) { const p = at(az, r - 11); text(c, l, p[0], p[1] + 0.5, { size: 12, weight: 700, align: 'center', color: C.ink2 }); }
       // the headings this site really flies
       c.lineCap = 'round'; c.strokeStyle = C.target; c.lineWidth = 5;
       for (const [a, b] of st.sectors) { c.beginPath(); c.arc(o, o, r, (a - 90) * D, (b - 90) * D); c.stroke(); }
@@ -233,7 +230,7 @@
       const dot = (x, y, label, dx, dy) => {
         if (x > xMax) return;
         c.beginPath(); c.arc(X(x), Y(y), 3.6, 0, TAU); c.fillStyle = C.panel; c.fill(); c.lineWidth = 1.8; c.strokeStyle = C.ink; c.stroke();
-        text(c, label, X(x) + dx, Y(y) + dy, { size: 10.5, color: C.ink, weight: 500, halo: C.panel });
+        text(c, label, X(x) + dx, Y(y) + dy, { size: 10.5, color: C.ink, weight: 600, halo: C.panel });
       };
       if (f.maxQ > 1) dot(f.qX, f.qAt, 'max Q', 8, 1);
       if (f.staging) dot(f.staging.x, f.staging.h, 'staging', 7, 9);

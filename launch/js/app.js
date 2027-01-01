@@ -105,9 +105,7 @@
     if (c.ok && !S.done[m.id]) { S.done[m.id] = true; save(); }
     const note = $('note');
     note.className = 'note' + (c.ok ? ' good' : '');
-    const open = note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : '';
-    note.innerHTML = c.ok ? `<strong>Done.</strong><details class="hint"${open}><summary>Why</summary>${m.insight}</details>` : `<details class="hint"${open}><summary>Hint</summary>${m.hint}</details>${c.text ? `<span>${c.text}</span>` : ''}`;
-    note.dataset.for = m.id;
+    note.innerHTML = c.ok ? `<strong>Done.</strong> ${m.insight}` : `${m.hint}${c.text ? `<span>${c.text}</span>` : ''}`;
     $('onward').hidden = !(c.ok && S.mi < MISSIONS.length - 1);
     $('prev').disabled = S.mi === 0; $('next').disabled = S.mi === MISSIONS.length - 1;
   }
@@ -117,10 +115,10 @@
     short: ['No orbit', 'The propellant runs out before orbital speed, even with nothing on board.'],
   }[f.why] || ['No orbit', '']);
   function realWords(s) {
-    if (s.sectors) return `real headings: ${s.sectors.map(([a, b]) => `${num((a + 360) % 360, a % 1 ? 1 : 0)}° to ${num(b, b % 1 ? 1 : 0)}°`).join(', ')}`;
-    if (s.incs) return `real orbits: ${s.incs.map((i) => i + '°').join(', ')}`;
-    if (s.reach) return `real orbits: ${num(s.reach[0])}° to ${num(s.reach[1])}°`;
-    if (s.west) return 'really flown westward only';
+    if (s.sectors) return `flown here: ${s.sectors.map(([a, b]) => `${num((a + 360) % 360, a % 1 ? 1 : 0)}° to ${num(b, b % 1 ? 1 : 0)}°`).join(', ')}`;
+    if (s.incs) return `flown here: orbits inclined ${s.incs.map((i) => i + '°').join(', ')}`;
+    if (s.reach) return `flown here: orbits inclined ${num(s.reach[0])}° to ${num(s.reach[1])}°`;
+    if (s.west) return 'flown here: westward only';
     return 'no published range';
   }
   /* A site's real headings as arcs and marks for the compass. */
@@ -147,7 +145,7 @@
     const along = Math.sin(p.az * D);
     $('az-words').textContent = `${cap(compass(p.az))}: ${along > 0.3 ? 'with the Earth’s spin' : along < -0.3 ? 'against the Earth’s spin' : 'across the Earth’s spin'}`;
     $('real-words').textContent = realWords(s);
-    $('rose-words').textContent = now.span && now.span[1] > 0 ? `payload: ${Math.round(now.span[0] * 100)}% west, ${Math.round(now.span[1] * 100)}% east` : 'payload by heading';
+    $('rose-words').textContent = now.span && now.span[1] > 0 ? `payload by heading: ${Math.round(now.span[0] * 100)}% west, ${Math.round(now.span[1] * 100)}% east` : 'payload by heading';
     $('dial').setAttribute('aria-valuenow', Math.round(p.az)); $('dial').setAttribute('aria-valuetext', `${num(p.az, 1)} degrees, ${compass(p.az)}`);
     // climb
     $('kick').value = p.kick;
@@ -155,7 +153,7 @@
     if (document.activeElement !== $('n-alt')) $('n-alt').value = fmt.dist(p.alt);
     // result
     const retro = now.inc > 90.05;
-    $('inc').textContent = `${num(now.inc, 1)}°`;
+    $('inc').textContent = `${num(now.inc, 1)}°${retro ? ' retrograde' : ''}`;
     const pay = $('payload'), verdict = $('verdict');
     if (f.ok) {
       pay.textContent = fmt.mass(f.payload); pay.className = '';
@@ -171,7 +169,7 @@
       + [[0, '0°', 'edge-l'], [51.6, 'station 51.6°', ''], [90, 'polar 90°', ''], [180, '180°', 'edge-r']].map(([d, l, c]) => `<i class="mark ${c}" style="left:${at(d)}"><span>${l}</span></i>`).join('')
       + `<i class="mark" style="left:${at(138)};background:none"><span>retrograde</span></i><i class="you" style="left:${at(now.inc)}"></i>`;
     // where the delta-v goes
-    const row = (name, value, cls, sign) => `<tr><td>${name}</td><td>${sign || ''}${num(Math.abs(value), 2)}</td><td><i class="bar-fill ${cls}" style="width:${clamp(Math.abs(value) / 8 * 100, 0, 100).toFixed(1)}%"></i></td></tr>`;
+    const row = (name, value, cls, sign) => `<tr><td>${name}</td><td>${sign || ''}${num(Math.abs(value), 2)}</td><td><i class="bar ${cls}" style="width:${clamp(Math.abs(value) / 8 * 100, 0, 100).toFixed(1)}%"></i></td></tr>`;
     $('budget').innerHTML = f.ok
       ? row('Orbital speed', f.speed, 'speed') + row('Earth’s spin', f.spin, f.spin >= 0 ? 'help' : 'hurt', f.spin >= 0 ? '−' : '+')
         + row('Lost to gravity', f.gravity, 'cost', '+') + row('Lost to air drag', f.drag, 'cost', '+')
@@ -204,7 +202,6 @@
     const craft = frame.drag ? null : craftNow();
     view.drawMap({ sites: SITES, site: now.site, hover: S.hover, track: now.track, flight: now.flight, inc: now.inc, craft, locked: locked('site'), fmt });
     view.drawProfile({ flight: now.flight, alt: plan().alt, t: craft ? craft.t : null, fmt });
-    if (!frame.drag && `${$('brief').getBoundingClientRect().bottom} ${$('dock').offsetHeight}` !== laidOut) { layout(); drawStatic(); }   // the mission text or the controls grew or shrank
     requestAnimationFrame(frame);
   }
 
@@ -252,12 +249,10 @@
   $('unit-imperial').addEventListener('click', () => setUnits('imperial'));
   document.addEventListener('click', (e) => { const m = $('menu'); if (m.open && !m.contains(e.target)) m.open = false; });
 
-  let laidOut = '';
   function layout() {
     const dockH = $('dock').offsetHeight, brief = $('brief').getBoundingClientRect();
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
-    view.resize(window.innerWidth <= 760 ? 16 : 28, brief.bottom + 6, dockH);   // the map has the band between the mission and the dock
-    laidOut = `${brief.bottom} ${dockH}`;
+    view.resize(brief.right + 18, 66, dockH);
   }
   window.addEventListener('resize', () => { layout(); drawStatic(); });
 

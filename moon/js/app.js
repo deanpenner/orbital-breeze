@@ -12,7 +12,7 @@
 
   const S = { mi: 0, plans: {}, sel: 0, scene: 'earth', units: 'metric', speed: 1, more: false, tank: 0, playing: !reducedMotion, simT: 0, hold: 0, drag: null, hover: null, history: [] };
   let warmed = false;
-  let view, res, chk, inGesture = false, lastNow = 0, moving = null, dockH = 0, topH = 0, selScene = null, pace = null;
+  let view, res, chk, inGesture = false, lastNow = 0, moving = null, dockH = 0, selScene = null, pace = null;
   const insets = {};   // the small pictures, one per scene; the current scene's is hidden
 
   /* ---------- numbers ---------- */
@@ -302,7 +302,7 @@
     if (structural) renderEditor();
     syncEditor(); syncFields(); renderBrief(); renderBudget();
     if ($('dock').offsetHeight !== dockH) layout();
-    syncZoom();
+    placeCaret(); syncZoom();
   }
 
   const anchorWords = { apo: 'apoapsis', peri: 'periapsis' };
@@ -456,7 +456,7 @@
     const moon = rb.body === 'moon';
     $('amt').min = isFree(b) ? 0 : -1000; $('ends').style.visibility = isFree(b) ? 'hidden' : '';
     if (active !== $('amt') || !inGesture) $('amt').value = slide(rb, mode).from(sizeOf(b, rb, mode));
-    set('s-where', `${fmt.dist(rb.alt)}${moon ? ' above the Moon' : ''}`);
+    set('s-where', `${at ? anchorWords[at].replace(/^./, (c) => c.toUpperCase()) + ', ' : ''}${fmt.dist(rb.alt)} ${moon ? 'above the Moon' : 'altitude'}`);
     set('s-speed', `${num(U().dist * rb.speed0, 2)} → ${fmt.speed(rb.speed1)}`);
     const circular = rb.cmd > 1e-9 && rb.after.e < 0.001 && !rb.short;
     $('burn-note').className = 'group-foot' + (rb.short ? ' bad' : '');
@@ -466,6 +466,13 @@
     if ($('straight')) $('straight').hidden = !isFree(b);
   }
 
+  /* Point the detail panel at the step it belongs to. */
+  function placeCaret() {
+    const chip = $('strip').querySelector('[aria-pressed="true"]'), ed = $('editor');
+    if (!chip) return;
+    const c = chip.getBoundingClientRect(), e = ed.getBoundingClientRect();
+    ed.style.setProperty('--caret', `${X.clamp(c.left + Math.min(c.width / 2, 40) - e.left, 18, e.width - 18)}px`);
+  }
 
   function renderBrief() {
     const m = mission(), p = plan(), note = $('note'), flight = flightOf(p), v = V(), stages = v.stages;
@@ -479,7 +486,7 @@
     else if (chk && chk.ok) {
       cls = 'good';
       const versus = m.ref ? ` The textbook figure is ${fmt.dv(m.ref())}.` : '';
-      html = `<strong>${m.done || 'In the target.'}</strong> You used ${fmt.dv(res.dvUsed)}.${versus}<details class="hint"${note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : ''}><summary>Why</summary>${m.insight}</details>`;
+      html = `<strong>${m.done || 'In the target.'}</strong> You used ${fmt.dv(res.dvUsed)}.${versus}<span>${m.insight}</span>`;
     } else if (short) {
       cls = 'bad';
       html = short.spent && short.stage < stages.length - 1
@@ -491,11 +498,6 @@
     else if (res.status === 'impact') { cls = 'bad'; html = 'This path hits the Moon.'; }
     else if (res.status === 'reentry' && m.target) { cls = 'bad'; html = 'This path falls back into Earth’s atmosphere.'; }
     else if (fate && m.target) html = `${m.hint}<span>${fate}</span>`;
-    if (m.target && html.startsWith(m.hint)) {   // the hint waits behind a word until it is wanted; any reading stays in sight
-      const open = note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : '';
-      html = `<details class="hint"${open}><summary>Hint</summary>${m.hint}</details>${html.slice(m.hint.length)}`;
-    }
-    note.dataset.for = m.id;
     note.className = 'note ' + cls; note.innerHTML = html;
     $('onward').hidden = !(chk && chk.ok && S.mi < J.MISSIONS.length - 1);
     $('prev').disabled = S.mi === 0; $('next').disabled = S.mi === J.MISSIONS.length - 1;
@@ -738,7 +740,7 @@
     select(+btn.dataset.sel); update(true);
     const chip = $('strip').querySelector('[aria-pressed="true"]');
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-   
+    placeCaret();
   });
   // A long journey scrolls sideways under the wheel.
   $('strip').addEventListener('wheel', (e) => { if ($('strip').scrollWidth > $('strip').clientWidth) { $('strip').scrollLeft += e.deltaY + e.deltaX; e.preventDefault(); } }, { passive: false });
@@ -856,7 +858,7 @@
   /* Parts of the screen that labels on the large picture should keep clear of. */
   function busy() {
     const out = [];
-    for (const el of [$('insets')]) {
+    for (const el of [$('title'), $('goal'), $('note'), $('flights'), $('onward'), $('insets')]) {
       if (el.hidden) continue;
       const r = el.getBoundingClientRect();
       if (r.width) out.push([r.left, r.top, r.right, r.bottom]);
@@ -888,28 +890,22 @@
     view.ease(!!S.drag);
     view.draw(st, S.scene);
     for (const k of SCENES) if (k !== S.scene) { insets[k].view.ease(false); insets[k].view.draw(st, k); }
-    if (!S.drag && viewTop() !== topH) layout();   // the mission text grew or shrank
     requestAnimationFrame(frame);
   }
 
   /* ---------- start ---------- */
   /* The small pictures shrink when the bottom bar grows, so they never reach the toolbar. */
   function sizeInsets() {
-    const room = G.innerHeight - dockH - 16 - 82, h = narrow() ? (G.innerHeight <= 720 ? 46 : 60) : Math.round(X.clamp((room - 10) / 2, 64, 150));
+    const room = G.innerHeight - dockH - 16 - 66, h = Math.round(X.clamp((room - 10) / 2, 64, 150));
     $('insets').style.setProperty('--inset-h', `${h}px`);
     $('insets').style.setProperty('--inset-w', `${Math.round(h * 4 / 3)}px`);
     for (const k of SCENES) if (k !== S.scene) insets[k].view.resize(0, 0, 0);
   }
-  /* On a phone the picture gets the band between the mission and the dock; on a wide screen the mission sits over its corner. */
-  const narrow = () => G.innerWidth <= 760;
-  const viewTop = () => Math.round($('brief').getBoundingClientRect().bottom);
-  // Where there is height to spare on a phone, the picture also stays above the row of buttons.
   function layout() {
-    topH = viewTop();
     dockH = $('dock').offsetHeight;
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
     sizeInsets();
-    view.resize(topH + 22, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14), 0);
+    view.resize(44, dockH + 14, 0);
     if (res) fitAll(true);
   }
   load();
@@ -926,7 +922,8 @@
   $('unit-metric').setAttribute('aria-pressed', metric()); $('unit-imperial').setAttribute('aria-pressed', !metric());
   fresh();
   $('undo').disabled = true;
-  G.addEventListener('resize', layout);
+  G.addEventListener('resize', () => { layout(); placeCaret(); });
+  $('strip').addEventListener('scroll', placeCaret);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => update(true));
   requestAnimationFrame(frame);
   G.Orbit.app = { S, get res() { return res; }, get chk() { return chk; }, get view() { return view; }, insets, update, goTo, setScene, select };

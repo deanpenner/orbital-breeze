@@ -3,16 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="js/phone-note.js?v=20261229b"></script>
+  <script src="js/phone-note.js"></script>
   <title>Orbital Breeze: Launch</title>
   <link rel="icon" href="icon/orbital-breeze.ico" sizes="any">
   <link rel="icon" href="icon/orbital-breeze.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200&family=Jost:wght@300;400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261229b">
-  <link rel="stylesheet" href="launch/launch.css?v=20261229b">
-  <link rel="stylesheet" href="css/feel.css?v=20261229b">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="launch/launch.css">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200&display=swap" rel="stylesheet">
 </head>
 <body class="launch">
   <div class="phone-note">
@@ -24,31 +21,8 @@
   </div>
   <canvas id="sky" aria-label="World map with launch sites and the path of your launch"></canvas>
 
-  <header class="bar">
+  <header class="brief" id="brief">
     <a class="dp-mark" href="https://deanpenner.com/" aria-label="deanpenner.com home">dp<span class="dp-s">/</span><span class="dp-n">orbital-breeze</span></a>
-    <nav class="tools" aria-label="Pages and settings">
-      <div class="seg world" role="group" aria-label="Which game">
-        <a href="launch.html" aria-current="page">Launch</a>
-        <a href="index.html">Earth</a>
-        <a href="moon.html">Moon</a>
-      </div>
-      <button id="play">Pause</button>
-      <button id="reset">Start over</button>
-      <details class="menu" id="menu">
-        <summary>Settings</summary>
-        <div class="menu-body">
-          <div class="menu-row"><span>Units</span>
-            <div class="seg" role="group" aria-label="Units">
-              <button id="unit-metric" aria-pressed="true">km</button>
-              <button id="unit-imperial" aria-pressed="false">mi</button>
-            </div>
-          </div>
-        </div>
-      </details>
-    </nav>
-  </header>
-
-  <section class="brief" id="brief" aria-label="Mission">
     <div class="brief-nav">
       <button class="icon" id="prev" aria-label="Previous mission">
         <svg viewBox="0 0 16 16" width="16" height="16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -62,7 +36,28 @@
     <p class="goal" id="goal"></p>
     <p class="note" id="note"></p>
     <button class="primary" id="onward" hidden>Next mission</button>
-  </section>
+  </header>
+
+  <nav class="tools" aria-label="Pages and settings">
+    <div class="seg world" role="group" aria-label="Which game">
+      <a href="launch.html" aria-current="page">Launch</a>
+      <a href="index.html">Earth</a>
+      <a href="moon.html">Moon</a>
+    </div>
+    <button id="play">Pause</button>
+    <button id="reset">Start over</button>
+    <details class="menu" id="menu">
+      <summary>Settings</summary>
+      <div class="menu-body">
+        <div class="menu-row"><span>Units</span>
+          <div class="seg" role="group" aria-label="Units">
+            <button id="unit-metric" aria-pressed="true">km</button>
+            <button id="unit-imperial" aria-pressed="false">mi</button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </nav>
 
   <footer class="dock pad" id="dock">
     <section class="pane" aria-label="Launch site">
@@ -98,23 +93,21 @@
     <section class="pane result" aria-label="The orbit you reach">
       <div class="result-top">
         <div><span class="small">Inclination</span><b id="inc"></b></div>
-        <div class="key-number"><span class="small">Payload to orbit</span><b id="payload"></b></div>
+        <div><span class="small">Payload to orbit</span><b id="payload"></b></div>
       </div>
       <div class="incbar" id="incbar" aria-hidden="true"></div>
       <p class="small" id="verdict"></p>
-      <details class="where"><summary>Where the speed goes</summary>
-        <table class="budget-table" aria-label="Delta-v the rocket must supply">
-          <tbody id="budget"></tbody>
-        </table>
-      </details>
+      <table class="budget-table" aria-label="Delta-v the rocket must supply">
+        <tbody id="budget"></tbody>
+      </table>
     </section>
   </footer>
 
-  <script src="launch/js/ascent.js?v=20261229b"></script>
-  <script src="launch/js/land.js?v=20261229b"></script>
-  <script src="launch/js/sites.js?v=20261229b"></script>
-  <script src="launch/js/missions.js?v=20261229b"></script>
-  <script src="launch/js/view.js?v=20261229b"></script>
-  <script src="launch/js/app.js?v=20261229b"></script>
+  <script src="launch/js/ascent.js"></script>
+  <script src="launch/js/land.js"></script>
+  <script src="launch/js/sites.js"></script>
+  <script src="launch/js/missions.js"></script>
+  <script src="launch/js/view.js"></script>
+  <script src="launch/js/app.js"></script>
 </body>
 </html>

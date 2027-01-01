@@ -9,7 +9,7 @@
   const reducedMotion = G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const S = { mi: 0, plans: {}, sel: 0, units: 'metric', speed: 1, more: false, tank: 0, playing: !reducedMotion, simT: 0, hold: 0, drag: null, hover: null, history: [] };
-  let view, res, chk, guide = null, inGesture = false, lastNow = 0, moving = null, dockH = 0, topH = 0;
+  let view, res, chk, guide = null, inGesture = false, lastNow = 0, moving = null, dockH = 0;
 
   /* ---------- numbers ---------- */
   const num = (x, d) => (Math.round(x * 10 ** (d || 0)) / 10 ** (d || 0) || 0).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
@@ -259,7 +259,7 @@
     if (structural) renderEditor();
     syncEditor(); syncFields(); renderBrief(); renderBudget();
     if ($('dock').offsetHeight !== dockH) layout();
-    syncZoom();
+    placeCaret(); syncZoom();
   }
 
   const anchorWords = { apo: 'apoapsis', peri: 'periapsis', an: 'the ascending node', dn: 'the descending node' };
@@ -372,7 +372,7 @@
     if (dead) { set('s-where', '–'); set('s-speed', '–'); set('burn-note', 'The craft never gets here. An earlier step ends the journey.'); return; }
     $('amt').min = isFree(b) ? 0 : -1000; $('ends').style.visibility = isFree(b) ? 'hidden' : '';
     if (active !== $('amt') || !inGesture) $('amt').value = slide(rb, mode).from(sizeOf(b, rb, mode));
-    set('s-where', `${fmt.dist(rb.alt)}`);
+    set('s-where', `${at ? anchorWords[at].replace(/^./, (c) => c.toUpperCase()) + ', ' : ''}${fmt.dist(rb.alt)} altitude`);
     set('s-speed', `${num(U().dist * rb.speed0, 2)} → ${fmt.speed(rb.speed1)}`);
     const turned = Math.abs(rb.after.inc - rb.before.inc) > 0.02 * D;
     $('s-tilt-box').hidden = !turned;
@@ -385,6 +385,13 @@
     if ($('straight')) $('straight').hidden = !isFree(b);
   }
 
+  /* Point the detail panel at the step it belongs to. */
+  function placeCaret() {
+    const chip = $('strip').querySelector('[aria-pressed="true"]'), ed = $('editor');
+    if (!chip) return;
+    const c = chip.getBoundingClientRect(), e = ed.getBoundingClientRect();
+    ed.style.setProperty('--caret', `${X.clamp(c.left + Math.min(c.width / 2, 40) - e.left, 18, e.width - 18)}px`);
+  }
 
   function renderBrief() {
     const m = mission(), p = plan(), note = $('note'), flight = flightOf(p), stages = V().stages;
@@ -397,7 +404,7 @@
     else if (chk && chk.ok) {
       cls = 'good';
       const versus = !m.ref ? '' : m.refNote ? ' ' + m.refNote.replace('{ref}', fmt.dv(m.ref())) : ` The textbook figure is ${fmt.dv(m.ref())}.`;
-      html = `<strong>${m.target.chase ? 'You caught it.' : m.target.site ? 'On target.' : 'In the target.'}</strong> You used ${fmt.dv(res.dvUsed)}.${versus}<details class="hint"${note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : ''}><summary>Why</summary>${m.insight}</details>`;
+      html = `<strong>${m.target.chase ? 'You caught it.' : m.target.site ? 'On target.' : 'In the target.'}</strong> You used ${fmt.dv(res.dvUsed)}.${versus}<span>${m.insight}</span>`;
     } else if (short) {
       cls = 'bad';
       html = short.spent && short.stage < stages.length - 1
@@ -406,11 +413,6 @@
     } else if (res.status === 'reentry' && !(m.target && m.target.reentry)) { cls = 'bad'; html = 'This path dips into the atmosphere and does not come back out.'; }
     else if (res.status === 'escape') html = res.final.e > 1 ? 'This path is faster than Earth’s escape speed. It leaves and does not come back.' : 'This path climbs beyond Earth’s sphere of influence, where the Sun’s pull takes over. It is not followed further.';
     else if (m.status) html = `${m.hint}<span>${m.status(res)}</span>`;
-    if (m.target && html.startsWith(m.hint)) {   // the hint waits behind a word until it is wanted; any reading stays in sight
-      const open = note.dataset.for === m.id && note.querySelector('.hint[open]') ? ' open' : '';
-      html = `<details class="hint"${open}><summary>Hint</summary>${m.hint}</details>${html.slice(m.hint.length)}`;
-    }
-    note.dataset.for = m.id;
     note.className = 'note ' + cls; note.innerHTML = html;
     $('onward').hidden = !(chk && chk.ok && S.mi < J.MISSIONS.length - 1);
     $('prev').disabled = S.mi === 0; $('next').disabled = S.mi === J.MISSIONS.length - 1;
@@ -646,7 +648,7 @@
     S.sel = +btn.dataset.sel; update(true);
     const chip = $('strip').querySelector('[aria-pressed="true"]');
     if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-   
+    placeCaret();
   });
   // A long journey scrolls sideways under the wheel.
   $('strip').addEventListener('wheel', (e) => { if ($('strip').scrollWidth > $('strip').clientWidth) { $('strip').scrollLeft += e.deltaY + e.deltaX; e.preventDefault(); } }, { passive: false });
@@ -759,20 +761,14 @@
     $('pace').textContent = `1 s = ${fmt.time(Math.max(1, rate))}`;
     view.ease(!!S.drag);
     view.draw({ res, mission: mission(), chk, guide, sel: S.sel, hover: S.hover, simT: Math.min(S.simT, total), craft, pulse, now: reducedMotion ? 0 : now, dragging: !!S.drag });
-    if (!S.drag && viewTop() !== topH) layout();   // the mission text grew or shrank
     requestAnimationFrame(frame);
   }
 
   /* ---------- start ---------- */
-  /* On a phone the picture gets the band between the mission and the dock; on a wide screen the mission sits over its corner. */
-  const narrow = () => G.innerWidth <= 760;
-  const viewTop = () => Math.round($('brief').getBoundingClientRect().bottom);
-  // Where there is height to spare on a phone, the picture also stays above the row of buttons.
   function layout() {
-    topH = viewTop();
     dockH = $('dock').offsetHeight;
     document.documentElement.style.setProperty('--dock', `${dockH}px`);
-    view.resize(topH + 22, dockH + (narrow() && G.innerHeight - topH - dockH > 220 ? 58 : 14));
+    view.resize(44, dockH + 14);
     if (res) view.fit(res, mission(), true, plan().wide);
   }
   load();
@@ -786,7 +782,8 @@
   update(true);
   view.fit(res, mission(), true, plan().wide);
   $('undo').disabled = true;
-  G.addEventListener('resize', layout);
+  G.addEventListener('resize', () => { layout(); placeCaret(); });
+  $('strip').addEventListener('scroll', placeCaret);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => update(true));
   requestAnimationFrame(frame);
   G.Orbit.app = { S, get res() { return res; }, get chk() { return chk; }, get view() { return view; }, update, goTo };
